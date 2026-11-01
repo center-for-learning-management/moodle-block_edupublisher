@@ -31,7 +31,7 @@ $plugin->release = '2.2';
 $plugin->maturity = MATURITY_STABLE;
 
 $plugin->dependencies = array(
-    'block_enrolcode' => 2021111801,
+    'block_enrolcode' => 2026110100, // Requires \block_enrolcode\api.
     'block_exacomp' => 2020091000,
     'local_table_sql' => 2025110800,
 );

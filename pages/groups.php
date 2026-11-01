@@ -56,8 +56,8 @@ if (!\block_edupublisher\lib::can_create_groups()) {
     $params->hasmaildomains = (count($params->maildomains) > 0) ? 1 : 0;
     echo $OUTPUT->render_from_template('block_edupublisher/groups_nopermission', $params);
 } else {
-    $rolestudent = get_config('block_edupublisher', 'groupsrolestudent');
-    $roleteacher = get_config('block_edupublisher', 'groupsroleteacher');
+    $rolestudent = (int)get_config('block_edupublisher', 'groupsrolestudent');
+    $roleteacher = (int)get_config('block_edupublisher', 'groupsroleteacher');
 
     if (!empty(optional_param('edupublisher_group_name', '', PARAM_TEXT))) {
         // Set group mode of course
@@ -81,8 +81,8 @@ if (!\block_edupublisher\lib::can_create_groups()) {
             \groups_add_member($newgroup, $USER->id);
 
             $expiration = strtotime("2099-12-31");
-            \block_enrolcode\locallib::create_code($package->courseid, $rolestudent, $newgroup, true, $expiration, 0, 0, true);
-            \block_enrolcode\locallib::create_code($package->courseid, $roleteacher, $newgroup, true, $expiration, 0, 0, true);
+            \block_enrolcode\api::create_code($package->courseid, $rolestudent, $newgroup, $expiration);
+            \block_enrolcode\api::create_code($package->courseid, $roleteacher, $newgroup, $expiration);
         } else {
             echo $OUTPUT->render_from_template('block_edupublisher/alert', [
                 'content' => get_string('groups:create:error', 'block_edupublisher', ['name' => $data->name]),
@@ -104,17 +104,17 @@ if (!\block_edupublisher\lib::can_create_groups()) {
     }
 
     foreach ($groups as &$group) {
-        $stud = $DB->get_record('block_enrolcode', ['courseid' => $package->courseid, 'groupid' => $group->id, 'roleid' => $rolestudent]);
-        $teac = $DB->get_record('block_enrolcode', ['courseid' => $package->courseid, 'groupid' => $group->id, 'roleid' => $roleteacher]);
-        if (!empty($stud->code)) {
-            $group->codestudent = $stud->code;
-            $group->urlstudent = "$CFG->wwwroot/blocks/enrolcode/enrol.php?code=$stud->code";
-            $group->qrstudent = "$CFG->wwwroot/blocks/enrolcode/pix/qr.php?format=base64&txt=" . base64_encode($group->urlstudent);
+        $codestudent = \block_enrolcode\api::get_code($package->courseid, $rolestudent, $group->id);
+        $codeteacher = \block_enrolcode\api::get_code($package->courseid, $roleteacher, $group->id);
+        if ($codestudent) {
+            $group->codestudent = $codestudent;
+            $group->urlstudent = \block_enrolcode\api::get_enrol_url($codestudent)->out(false);
+            $group->qrstudent = \block_enrolcode\api::get_qr_url($codestudent)->out(false);
         }
-        if (!empty($teac->code)) {
-            $group->codeteacher = $teac->code;
-            $group->urlteacher = "$CFG->wwwroot/blocks/enrolcode/enrol.php?code=$teac->code";
-            $group->qrteacher = "$CFG->wwwroot/blocks/enrolcode/pix/qr.php?format=base64&txt=" . base64_encode($group->urlteacher);
+        if ($codeteacher) {
+            $group->codeteacher = $codeteacher;
+            $group->urlteacher = \block_enrolcode\api::get_enrol_url($codeteacher)->out(false);
+            $group->qrteacher = \block_enrolcode\api::get_qr_url($codeteacher)->out(false);
         }
         $group->urldelete = "$CFG->wwwroot/blocks/edupublisher/pages/groups.php?id=$id&deletegroup=$group->id";
     }
