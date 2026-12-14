@@ -124,7 +124,7 @@ class block_edupublisher_resources_table extends \local_table_sql\table_sql {
     }
 
     function col_user($row) {
-        return '<a href="' . new moodle_url('/user/profile.php', ['id' => $row->userid]) . '">' . $row->user . '</a>';
+        return $this->format_col_content($row->user, link: new moodle_url('/user/profile.php', ['id' => $row->userid]));
     }
 
     function col_state_text($row) {
